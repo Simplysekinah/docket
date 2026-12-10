@@ -9,7 +9,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { LegalRequest, Message, Person, PolicyDoc } from '../domain/schemas'
 import { generateSeed, type DraftScript } from './seed/generate'
 
-export const SEED_VERSION = 1
+export const SEED_VERSION = 2
 const DB_NAME = 'docket-mock-api'
 
 interface SeedMeta {

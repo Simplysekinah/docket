@@ -210,7 +210,8 @@ export function generateSeed(options: SeedOptions = {}): SeedData {
       assigneeId,
       receivedAt,
       dueAt: computeDueAt(receivedAt, urgency),
-      isUnread: status === 'new' || random.chance(0.05),
+      // New requests are unread; a few waiting ones have an unread answer from the requester.
+      isUnread: status === 'new' || (status === 'waiting' && random.chance(0.3)),
       tags: template.flawed && status !== 'new' && random.chance(0.5) ? ['complex'] : [],
       attachments,
     })

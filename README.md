@@ -8,11 +8,11 @@ Inspired by Neomatter (YC Fall 2026). Docket uses its own name, branding and des
 
 ## Status
 
-Week 1: foundations, in progress.
+Week 1: foundations. The three-pane shell shows the seeded requests: pick a view in the sidebar, open a request from the list, and read its thread. Every request has its own URL.
 
 ## Stack
 
-React 19, TypeScript (strict), Vite, Tailwind CSS v4, Zod, TanStack Query, Mock Service Worker, IndexedDB (idb), Vitest, Testing Library. More tools are added as the build progresses.
+React 19, TypeScript (strict), Vite, Tailwind CSS v4, Zod, React Router, TanStack Query, Zustand, DOMPurify, Mock Service Worker, IndexedDB (idb), Vitest, Testing Library. More tools are added as the build progresses.
 
 ## Design tokens
 

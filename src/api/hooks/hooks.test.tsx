@@ -5,6 +5,7 @@ import { setupServer } from 'msw/node'
 import type { ReactNode } from 'react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { resetDb } from '../../mocks/db'
+import { generateSeed } from '../../mocks/seed/generate'
 import { handlers } from '../../mocks/handlers'
 import { CURRENT_USER_ID } from '../../mocks/seed/people'
 import { DEFAULT_MOCK_SETTINGS, setMockSettings } from '../../mocks/settings'
@@ -51,7 +52,8 @@ async function loadNewList() {
 describe('read hooks', () => {
   it('loads a filtered list', async () => {
     const data = await loadNewList()
-    expect(data?.total).toBe(35)
+    const expected = generateSeed({ now: NOW }).requests.filter((r) => r.status === 'new').length
+    expect(data?.total).toBe(expected)
     expect(data?.items.every((item) => item.status === 'new')).toBe(true)
   })
 
