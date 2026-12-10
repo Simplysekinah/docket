@@ -22,6 +22,12 @@ All colours, type sizes, radii and motion live in [`src/styles/tokens.css`](src/
 
 The five entities (LegalRequest, Message, Draft, Person, PolicyDoc) are Zod schemas in [`src/domain/schemas.ts`](src/domain/schemas.ts), and their TypeScript types are derived from them. The fixed value sets (status, category, urgency and its response deadline) and their display labels are in [`src/domain/values.ts`](src/domain/values.ts).
 
+## Seed data
+
+The demo is set in **Larinde Technologies**, a fictional 400-person payments and logistics company in Lagos. Every person, company and email address is invented (emails use the reserved `.example` domain), and nothing in the app is legal advice.
+
+[`src/mocks/seed/`](src/mocks/seed/) builds 1,000 requests over 60 days from 25 hand-written templates, 3 lawyers, 40 requesters in 6 departments and 12 internal policy documents. A seeded random generator makes the data identical on every load and in every test. Eight templates have a deliberately flawed AI draft marked Low confidence, so the demo shows that the lawyer, not the AI, has the final say.
+
 ## Run it locally
 
 Requires Node 22 or later.
