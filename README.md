@@ -12,7 +12,7 @@ Week 1: foundations, in progress.
 
 ## Stack
 
-React 19, TypeScript (strict), Vite, Tailwind CSS v4, Zod, Mock Service Worker, IndexedDB (idb), Vitest. More tools are added as the build progresses.
+React 19, TypeScript (strict), Vite, Tailwind CSS v4, Zod, TanStack Query, Mock Service Worker, IndexedDB (idb), Vitest, Testing Library. More tools are added as the build progresses.
 
 ## Design tokens
 
@@ -21,6 +21,10 @@ All colours, type sizes, radii and motion live in [`src/styles/tokens.css`](src/
 ## Data model
 
 The five entities (LegalRequest, Message, Draft, Person, PolicyDoc) are Zod schemas in [`src/domain/schemas.ts`](src/domain/schemas.ts), and their TypeScript types are derived from them. The fixed value sets (status, category, urgency and its response deadline) and their display labels are in [`src/domain/values.ts`](src/domain/values.ts).
+
+## Data flow
+
+Components read and write data only through TanStack Query hooks in [`src/api/hooks/`](src/api/hooks/), never with `fetch`. Writes are optimistic: the cache changes first so the UI responds instantly, then the API is called. A failed call restores every cached list and detail to how it was, and the error comes back to the UI to explain. A request that no longer matches a list's filters leaves that list at once, using the same filter rules as the server ([`src/api/filtering.ts`](src/api/filtering.ts)).
 
 ## Seed data
 

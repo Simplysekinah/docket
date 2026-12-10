@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { AppProviders } from './app/AppProviders'
 
 /**
  * The mock API is on by default so the demo always works with no backend.
@@ -23,6 +24,8 @@ await startMockApiIfEnabled()
 
 createRoot(rootElement).render(
   <StrictMode>
-    <App />
+    <AppProviders>
+      <App />
+    </AppProviders>
   </StrictMode>,
 )

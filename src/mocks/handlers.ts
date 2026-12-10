@@ -17,6 +17,7 @@ import {
   type RequestDetailResponse,
   type RequestListResponse,
 } from '../api/contract'
+import { matchesFilters, matchesSearch, SORT_COMPARATORS } from '../api/filtering'
 import { LegalRequestSchema, type LegalRequest, type Message } from '../domain/schemas'
 import { getDb, type Db } from './db'
 import { CURRENT_USER_ID } from './seed/people'
@@ -63,20 +64,6 @@ async function readJson(request: Request): Promise<unknown> {
   }
 }
 
-/** Every word in the query must appear in the subject, body or requester name. */
-function matchesSearch(request: LegalRequest, requesterName: string, query: string): boolean {
-  const haystack = `${request.subject} ${request.body} ${requesterName}`.toLowerCase()
-  return query
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((word) => haystack.includes(word))
-}
-
-const byTime =
-  (key: 'receivedAt' | 'dueAt', direction: 1 | -1) => (a: LegalRequest, b: LegalRequest) =>
-    direction * (Date.parse(a[key]) - Date.parse(b[key])) || a.id.localeCompare(b.id)
-
 async function validateAssignee(db: Db, assigneeId: string | null | undefined) {
   if (assigneeId === undefined || assigneeId === null) return undefined
   const person = await db.get('people', assigneeId)
@@ -98,24 +85,9 @@ export const handlers = [
       const names = new Map(people.map((person) => [person.id, person.name]))
 
       const items = requests
-        .filter((item) => !status?.length || status.includes(item.status))
-        .filter((item) => !category?.length || category.includes(item.category))
-        .filter((item) => !urgency?.length || urgency.includes(item.urgency))
-        .filter((item) =>
-          assignee === undefined
-            ? true
-            : assignee === 'unassigned'
-              ? item.assigneeId === null
-              : item.assigneeId === assignee,
-        )
+        .filter((item) => matchesFilters(item, { status, category, urgency, assignee }))
         .filter((item) => !q || matchesSearch(item, names.get(item.requesterId) ?? '', q))
-        .sort(
-          sort === 'oldest'
-            ? byTime('receivedAt', 1)
-            : sort === 'due'
-              ? byTime('dueAt', 1)
-              : byTime('receivedAt', -1),
-        )
+        .sort(SORT_COMPARATORS[sort])
 
       return HttpResponse.json<RequestListResponse>({ items, total: items.length })
     }),
