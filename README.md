@@ -1,5 +1,7 @@
 # Docket
 
+[![CI](https://github.com/Simplysekinah/docket/actions/workflows/ci.yml/badge.svg)](https://github.com/Simplysekinah/docket/actions/workflows/ci.yml)
+
 An AI-assisted legal request inbox. In-house lawyers triage requests from colleagues, with an AI draft reply beside every request.
 
 > **Portfolio project.** All data is fictional. Nothing here is legal advice.
@@ -49,6 +51,11 @@ Requires Node 22 or later.
 npm install
 npm run dev
 ```
+
+## Continuous integration and deploys
+
+- **CI:** [GitHub Actions](.github/workflows/ci.yml) runs typecheck, lint, the formatting check, all tests and a production build on every push to `main` and on every pull request.
+- **Hosting:** Vercel builds `main` to production and gives every pull request its own preview link. [`vercel.json`](vercel.json) sends every path to the app so deep links work, caches hashed assets for a year, and never caches the mock API's service worker.
 
 ## Scripts
 
