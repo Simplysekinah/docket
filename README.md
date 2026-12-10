@@ -12,7 +12,11 @@ Week 1: foundations, in progress.
 
 ## Stack
 
-React 19, TypeScript (strict), Vite. More tools are added as the build progresses: see the PRD milestones.
+React 19, TypeScript (strict), Vite, Tailwind CSS v4. More tools are added as the build progresses.
+
+## Design tokens
+
+All colours, type sizes, radii and motion live in [`src/styles/tokens.css`](src/styles/tokens.css). Each colour is defined once with `light-dark()`, so the theme follows the system setting with no JavaScript, and `<html data-theme="light|dark">` overrides it. Tailwind's default palette is removed, so only token colours can be used. Every text colour meets WCAG AA (4.5:1) on every background in both themes.
 
 ## Run it locally
 

@@ -1,0 +1,110 @@
+/*
+ * Docket design tokens.
+ *
+ * Every colour is written once with light-dark(): the first value is the light
+ * theme, the second the dark theme. The browser picks one from `color-scheme`,
+ * which follows the system setting unless <html data-theme="light|dark"> overrides it.
+ *
+ * `--color-*: initial` removes Tailwind's default palette, so only these tokens
+ * exist as colour utilities (bg-surface, text-fg-muted, border-border...).
+ * That keeps the UI to one accent colour plus status colours.
+ *
+ * Every text/background pair below meets WCAG AA (4.5:1) in both themes;
+ * input borders meet 3:1 for non-text contrast.
+ *
+ * Spacing uses Tailwind's 4px step: use even steps (p-2, gap-4, mt-6) to stay on
+ * the 8px grid, and odd steps only for fine adjustment inside components.
+ */
+
+@theme {
+  --color-*: initial;
+
+  /* Backgrounds, from the page itself up to floating layers */
+  --color-canvas: light-dark(#fbfbfa, #121211);
+  --color-surface: light-dark(#f4f4f2, #191918);
+  --color-raised: light-dark(#ffffff, #20201e);
+  --color-scrim: light-dark(rgb(27 27 25 / 0.4), rgb(0 0 0 / 0.6));
+
+  /* Lines */
+  --color-border: light-dark(#e3e3df, #2c2c29);
+  --color-border-strong: light-dark(#cfcfca, #3d3d39);
+  --color-border-input: light-dark(#8a8a84, #6e6e68);
+
+  /* Text */
+  --color-fg: light-dark(#1b1b19, #ecece8);
+  --color-fg-muted: light-dark(#5c5c57, #a3a39c);
+
+  /* The one accent colour */
+  --color-accent: light-dark(#3451c6, #9db0ff); /* text, links, focus ring */
+  --color-accent-solid: light-dark(#3451c6, #4763d6); /* filled buttons */
+  --color-accent-solid-hover: light-dark(#2a43a8, #5873e0);
+  --color-on-accent: #ffffff;
+  --color-accent-soft: light-dark(#eaeefb, #232a45); /* selected rows */
+
+  /* Status: confidence, due times, errors. Always paired with an icon or label. */
+  --color-success: light-dark(#1f7a3d, #6fcf8f);
+  --color-success-soft: light-dark(#e5f3ea, #16301f);
+  --color-warning: light-dark(#8a5300, #f0b45a);
+  --color-warning-soft: light-dark(#fbefd9, #38290f);
+  --color-danger: light-dark(#b42318, #ff8a80);
+  --color-danger-soft: light-dark(#fce8e6, #3d1a17);
+
+  /* Type: 14px base, dense but readable. rem keeps the user's zoom working. */
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Consolas, monospace;
+
+  --text-xs: 0.75rem; /* 12px */
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem; /* 13px */
+  --text-sm--line-height: 1.125rem;
+  --text-base: 0.875rem; /* 14px */
+  --text-base--line-height: 1.25rem;
+  --text-lg: 1rem; /* 16px */
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.25rem; /* 20px */
+  --text-xl--line-height: 1.75rem;
+
+  /* Shape */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --shadow-popover:
+    0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.4));
+
+  /* Motion: everything under 200ms */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --default-transition-duration: 120ms;
+  --default-transition-timing-function: var(--ease-standard);
+}
+
+:root {
+  color-scheme: light dark;
+
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

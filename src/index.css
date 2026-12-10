@@ -1,15 +1,42 @@
-/* Temporary base styles. Replaced by design tokens in step 2. */
-:root {
-  font-family: system-ui, sans-serif;
-  font-size: 14px;
-  line-height: 1.5;
-  color-scheme: light dark;
+@import 'tailwindcss';
+@import './styles/tokens.css';
+
+/*
+ * `dark:` follows the same rule as the tokens: an explicit data-theme wins,
+ * otherwise the system setting. Most components never need it, because the
+ * colour tokens already switch on their own.
+ */
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme='light']), :root:not([data-theme='light']) *) {
+      @slot;
+    }
+  }
 }
 
-body {
-  margin: 0;
-}
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-.app {
-  padding: 32px;
+  body {
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-accent-soft);
+  }
 }
