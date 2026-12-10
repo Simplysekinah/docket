@@ -12,7 +12,7 @@ Week 1: foundations, in progress.
 
 ## Stack
 
-React 19, TypeScript (strict), Vite, Tailwind CSS v4, Zod, Vitest. More tools are added as the build progresses.
+React 19, TypeScript (strict), Vite, Tailwind CSS v4, Zod, Mock Service Worker, IndexedDB (idb), Vitest. More tools are added as the build progresses.
 
 ## Design tokens
 
@@ -27,6 +27,15 @@ The five entities (LegalRequest, Message, Draft, Person, PolicyDoc) are Zod sche
 The demo is set in **Larinde Technologies**, a fictional 400-person payments and logistics company in Lagos. Every person, company and email address is invented (emails use the reserved `.example` domain), and nothing in the app is legal advice.
 
 [`src/mocks/seed/`](src/mocks/seed/) builds 1,000 requests over 60 days from 25 hand-written templates, 3 lawyers, 40 requesters in 6 departments and 12 internal policy documents. A seeded random generator makes the data identical on every load and in every test. Eight templates have a deliberately flawed AI draft marked Low confidence, so the demo shows that the lawyer, not the AI, has the final say.
+
+## Mock API
+
+The app talks to a REST API at `/api`. By default that API runs inside the browser: [Mock Service Worker](https://mswjs.io) intercepts the calls and answers from an IndexedDB database seeded on first visit, so changes survive a refresh and the demo needs no backend or login.
+
+- The contract (endpoints, request bodies, responses, errors) is one set of Zod schemas in [`src/api/contract.ts`](src/api/contract.ts), shared by the client and the mock server.
+- Every response waits 150 to 450 ms, and a configurable share of calls fail on purpose, so loading, error and rollback states are real.
+- The client ([`src/api/client.ts`](src/api/client.ts)) validates every response and turns every failure into an `ApiError` with a code the UI can explain.
+- To use a real backend instead, set `VITE_USE_MOCK_API=false` (see [`.env.example`](.env.example)). No component changes.
 
 ## Run it locally
 
