@@ -4,7 +4,9 @@ import { RetryCard } from '../../components/RetryCard'
 import { FilterBar } from './FilterBar'
 import { countActiveFilters, listParamsFor } from './filters'
 import { RequestListbox } from './RequestListbox'
+import { SortMenu } from './SortMenu'
 import { useListFilters } from './useListFilters'
+import { useListSort } from './useListSort'
 import type { InboxView } from './views'
 
 /** Navigation state that tells the detail pane to leave focus in the list. */
@@ -15,7 +17,9 @@ export interface OpenRequestState {
 /** The left pane: header, states, and the virtualised list. */
 export function RequestListPane({ view, selectedId }: { view: InboxView; selectedId?: string }) {
   const { filters, setFilters, clearFilters } = useListFilters()
-  const params = listParamsFor(view, filters)
+  const { sort, setSort } = useListSort()
+  const filtered = listParamsFor(view, filters)
+  const params = filtered && { ...filtered, sort }
   const isFiltered = countActiveFilters(filters) > 0
   const query = useRequestList(params ?? view.params, { enabled: params !== null })
   // Filters that cannot match anything in this view need no request.
@@ -37,11 +41,14 @@ export function RequestListPane({ view, selectedId }: { view: InboxView; selecte
         <h2 id="request-list-heading" className="text-lg font-semibold">
           {view.label}
         </h2>
-        {data && (
-          <span className="text-sm text-fg-muted tabular-nums">
-            {data.total} {data.total === 1 ? 'request' : 'requests'}
-          </span>
-        )}
+        <span className="flex items-baseline gap-1">
+          {data && (
+            <span className="text-sm text-fg-muted tabular-nums">
+              {data.total} {data.total === 1 ? 'request' : 'requests'}
+            </span>
+          )}
+          <SortMenu sort={sort} onChange={setSort} />
+        </span>
       </header>
 
       <FilterBar view={view} filters={filters} onChange={setFilters} onClear={clearFilters} />

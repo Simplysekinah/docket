@@ -1,5 +1,6 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { usePeople } from '../../api/hooks/queries'
+import { menuContentClass, menuItemClass, menuLabelClass } from '../../components/menuStyles'
 import {
   CATEGORIES,
   CATEGORY_LABELS,
@@ -25,10 +26,6 @@ interface FilterBarProps {
 
 const triggerClass =
   'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-sm whitespace-nowrap hover:bg-surface data-[state=open]:bg-surface'
-const contentClass =
-  'z-50 min-w-48 rounded-md border border-border bg-raised p-1 shadow-popover outline-none'
-const itemClass =
-  'flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-sm outline-none select-none data-highlighted:bg-accent-soft data-highlighted:text-accent'
 
 function Check({ checked }: { checked: boolean }) {
   return (
@@ -83,10 +80,8 @@ function MultiSelectMenu<T extends string>({
         </span>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align="start" sideOffset={4} className={contentClass}>
-          <DropdownMenu.Label className="px-2 py-1 text-xs font-medium text-fg-muted">
-            {label}
-          </DropdownMenu.Label>
+        <DropdownMenu.Content align="start" sideOffset={4} className={menuContentClass}>
+          <DropdownMenu.Label className={menuLabelClass}>{label}</DropdownMenu.Label>
           {options.map((option) => {
             const checked = selected.includes(option)
             return (
@@ -103,7 +98,7 @@ function MultiSelectMenu<T extends string>({
                       : current[filterKey].filter((value) => value !== option),
                   }))
                 }
-                className={itemClass}
+                className={menuItemClass}
               >
                 <Check checked={checked} />
                 {labels[option]}
@@ -144,10 +139,8 @@ function AssigneeMenu({
         </span>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align="start" sideOffset={4} className={contentClass}>
-          <DropdownMenu.Label className="px-2 py-1 text-xs font-medium text-fg-muted">
-            Assignee
-          </DropdownMenu.Label>
+        <DropdownMenu.Content align="start" sideOffset={4} className={menuContentClass}>
+          <DropdownMenu.Label className={menuLabelClass}>Assignee</DropdownMenu.Label>
           <DropdownMenu.RadioGroup
             value={value ?? ''}
             onValueChange={(next) =>
@@ -155,7 +148,7 @@ function AssigneeMenu({
             }
           >
             {options.map((option) => (
-              <DropdownMenu.RadioItem key={option.id} value={option.id} className={itemClass}>
+              <DropdownMenu.RadioItem key={option.id} value={option.id} className={menuItemClass}>
                 <span
                   aria-hidden="true"
                   className={`size-3 rounded-full border ${
