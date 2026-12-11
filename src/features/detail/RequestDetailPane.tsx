@@ -4,19 +4,16 @@ import { isApiError } from '../../api/client'
 import { useUpdateRequest } from '../../api/hooks/mutations'
 import { usePeopleById, useRequestDetail } from '../../api/hooks/queries'
 import { Avatar } from '../../components/Avatar'
-import { CategoryChip, StatusChip, UrgencyChip } from '../../components/Chips'
 import { RetryCard } from '../../components/RetryCard'
 import type { LegalRequest, Message, Person } from '../../domain/schemas'
 import { CHANNEL_LABELS, DEPARTMENT_LABELS } from '../../domain/values'
 import { formatFullTime } from '../../lib/format'
 import { sanitizeHtml } from '../../lib/sanitize'
+import { EditableMetadata } from './EditableMetadata'
 import type { OpenRequestState } from '../inbox/RequestListPane'
 import type { ViewId } from '../inbox/views'
 
-/**
- * The middle pane: the request, its metadata and its thread. Inline editing
- * of the metadata (requirement D2) arrives in the next milestone.
- */
+/** The middle pane: the request, its editable metadata and its thread. */
 export function RequestDetailPane({ requestId, viewId }: { requestId?: string; viewId: ViewId }) {
   return (
     <section aria-label="Request" className="flex min-w-0 flex-1 flex-col bg-canvas">
@@ -98,7 +95,7 @@ function RequestDetail({ requestId, viewId }: { requestId: string; viewId: ViewI
         <h1 ref={headingRef} tabIndex={-1} className="text-xl font-semibold outline-none">
           {data.request.subject}
         </h1>
-        <MetadataBar request={data.request} assignee={assignee} />
+        <EditableMetadata key={data.request.id} request={data.request} assignee={assignee} />
       </header>
 
       <ol aria-label="Thread" className="flex flex-col gap-4 px-6 py-4">
@@ -112,47 +109,6 @@ function RequestDetail({ requestId, viewId }: { requestId: string; viewId: ViewI
         ))}
       </ol>
     </div>
-  )
-}
-
-function MetadataBar({
-  request,
-  assignee,
-}: {
-  request: LegalRequest
-  assignee: Person | undefined
-}) {
-  return (
-    <dl className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-      <div className="flex items-center gap-1.5">
-        <dt className="text-fg-muted">Status</dt>
-        <dd>
-          <StatusChip status={request.status} />
-        </dd>
-      </div>
-      <div className="flex items-center gap-1.5">
-        <dt className="text-fg-muted">Category</dt>
-        <dd>
-          <CategoryChip category={request.category} />
-        </dd>
-      </div>
-      <div className="flex items-center gap-1.5">
-        <dt className="text-fg-muted">Urgency</dt>
-        <dd>
-          <UrgencyChip urgency={request.urgency} />
-        </dd>
-      </div>
-      <div className="flex items-center gap-1.5">
-        <dt className="text-fg-muted">Assignee</dt>
-        <dd>{assignee?.name ?? 'Unassigned'}</dd>
-      </div>
-      <div className="flex items-center gap-1.5">
-        <dt className="text-fg-muted">Due</dt>
-        <dd>
-          <time dateTime={request.dueAt}>{formatFullTime(request.dueAt)}</time>
-        </dd>
-      </div>
-    </dl>
   )
 }
 

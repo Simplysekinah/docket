@@ -101,7 +101,11 @@ function useOptimisticRequestMutation<TVariables, TData>(options: {
     onSuccess: (data) => {
       storeServerVersions(queryClient, options.serverVersions(data))
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: requestKeys.lists() }),
+    // Refetch in the background. Returning the promise would keep the mutation
+    // pending until every list refetched (and retried), delaying its result.
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: requestKeys.lists() })
+    },
   })
 }
 
@@ -153,6 +157,10 @@ export function useAddMessage() {
       )
       storeServerVersions(queryClient, [request])
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: requestKeys.lists() }),
+    // Refetch in the background. Returning the promise would keep the mutation
+    // pending until every list refetched (and retried), delaying its result.
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: requestKeys.lists() })
+    },
   })
 }
