@@ -12,11 +12,15 @@ Inspired by Neomatter (YC Fall 2026). Docket uses its own name, branding and des
 
 ## Status
 
-Week 1 (foundations) is complete. The three-pane shell shows the seeded requests: pick a view in the sidebar, open a request from the list, and read its thread. Every request has its own URL.
+Weeks 1 and 2 are complete. Browse, filter, sort and open any of 1,000 seeded requests by URL:
+
+- **List:** virtualised, so only the rows on screen are in the page, with full keyboard navigation (arrows, Home, End, Page Up and Down, Enter, and j and k).
+- **Filters and sort:** status, category, urgency and assignee filters, and newest, oldest or due-soonest sorting, all stored in the URL so a view can be shared or bookmarked.
+- **Editing:** change status, category, urgency and assignee in place. Changes show at once and roll back with a message if the save fails.
 
 ## Stack
 
-React 19, TypeScript (strict), Vite, Tailwind CSS v4, Zod, React Router, TanStack Query, Zustand, DOMPurify, Mock Service Worker, IndexedDB (idb), Vitest, Testing Library. More tools are added as the build progresses.
+React 19, TypeScript (strict), Vite, Tailwind CSS v4, Zod, React Router, TanStack Query, Zustand, DOMPurify, Mock Service Worker, IndexedDB (idb), TanStack Virtual, Radix UI, Vitest, Testing Library, Playwright. More tools are added as the build progresses.
 
 ## Design tokens
 
@@ -54,9 +58,11 @@ npm install
 npm run dev
 ```
 
+For the end-to-end tests, install Playwright's Chromium once with `npx playwright install chromium`.
+
 ## Continuous integration and deploys
 
-- **CI:** [GitHub Actions](.github/workflows/ci.yml) runs typecheck, lint, the formatting check, all tests and a production build on every push to `main` and on every pull request.
+- **CI:** [GitHub Actions](.github/workflows/ci.yml) runs typecheck, lint, the formatting check, unit and component tests and a production build on every push to `main` and on every pull request. A second job runs the Playwright end-to-end tests in Chromium against the production build, and uploads the report if they fail.
 - **Hosting:** Vercel builds `main` to production and gives every pull request its own preview link. [`vercel.json`](vercel.json) sends every path to the app so deep links work, caches hashed assets for a year, and never caches the mock API's service worker.
 
 ## Scripts
@@ -67,6 +73,8 @@ npm run dev
 | `npm run build`        | Type-check and build for production |
 | `npm run typecheck`    | Type-check only                     |
 | `npm test`             | Run unit tests once (Vitest)        |
+| `npm run test:e2e`     | Run end-to-end tests (Playwright)   |
+| `npm run test:e2e:ui`  | Open Playwright's interactive UI    |
 | `npm run lint`         | Lint with oxlint (warnings fail)    |
 | `npm run format`       | Format with Prettier                |
 | `npm run format:check` | Check formatting without writing    |
