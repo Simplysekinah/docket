@@ -1,18 +1,20 @@
-import { Link } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { usePeopleById, useRequestList } from '../../api/hooks/queries'
-import { CategoryChip, UrgencyChip } from '../../components/Chips'
 import { RetryCard } from '../../components/RetryCard'
-import type { LegalRequest, Person } from '../../domain/schemas'
-import { formatFullTime, formatListTime, previewText } from '../../lib/format'
+import { RequestListbox } from './RequestListbox'
 import type { InboxView } from './views'
 
-/**
- * The left pane. A plain list for now; virtualised scrolling, filters, sorting
- * and keyboard navigation arrive in the next milestone.
- */
+/** Navigation state that tells the detail pane to leave focus in the list. */
+export interface OpenRequestState {
+  keepListFocus?: boolean
+}
+
+/** The left pane: header, states, and the virtualised list. */
 export function RequestListPane({ view, selectedId }: { view: InboxView; selectedId?: string }) {
   const { data, isPending, isError, error, refetch } = useRequestList(view.params)
   const { data: people } = usePeopleById()
+  const navigate = useNavigate()
+  const location = useLocation()
 
   return (
     <section
@@ -31,88 +33,39 @@ export function RequestListPane({ view, selectedId }: { view: InboxView; selecte
         )}
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        {isError && (
-          <div className="p-3">
-            <RetryCard
-              error={error}
-              onRetry={() => void refetch()}
-              title={data ? 'Couldn’t refresh the list' : 'Couldn’t load requests'}
-            />
-          </div>
-        )}
+      {isError && (
+        <div className="p-3">
+          <RetryCard
+            error={error}
+            onRetry={() => void refetch()}
+            title={data ? 'Couldn’t refresh the list' : 'Couldn’t load requests'}
+          />
+        </div>
+      )}
 
-        {isPending && <ListSkeleton />}
+      {isPending && <ListSkeleton />}
 
-        {data && data.items.length === 0 && (
-          <p className="px-4 py-12 text-center text-fg-muted">{view.emptyMessage}</p>
-        )}
+      {data && data.items.length === 0 && (
+        <p className="px-4 py-12 text-center text-fg-muted">{view.emptyMessage}</p>
+      )}
 
-        {data && data.items.length > 0 && (
-          <ul aria-label={`${view.label} requests`}>
-            {data.items.map((request) => (
-              <RequestRow
-                key={request.id}
-                request={request}
-                requester={people?.get(request.requesterId)}
-                href={`/${view.id}/${request.id}`}
-                selected={request.id === selectedId}
-              />
-            ))}
-          </ul>
-        )}
-      </div>
+      {data && data.items.length > 0 && (
+        <RequestListbox
+          items={data.items}
+          peopleById={people}
+          selectedId={selectedId}
+          label={`${view.label} requests`}
+          onOpen={(requestId, { keepFocus }) => {
+            const state: OpenRequestState = { keepListFocus: keepFocus }
+            // Keep the query string, so filters survive opening a request.
+            void navigate(
+              { pathname: `/${view.id}/${requestId}`, search: location.search },
+              { state },
+            )
+          }}
+        />
+      )}
     </section>
-  )
-}
-
-function RequestRow({
-  request,
-  requester,
-  href,
-  selected,
-}: {
-  request: LegalRequest
-  requester: Person | undefined
-  href: string
-  selected: boolean
-}) {
-  return (
-    <li className="border-b border-border">
-      <Link
-        to={href}
-        aria-current={selected ? 'page' : undefined}
-        className={`flex flex-col gap-1 px-4 py-2.5 ${
-          selected ? 'bg-accent-soft' : 'hover:bg-surface'
-        }`}
-      >
-        <span className="flex items-center gap-2">
-          {request.isUnread && (
-            <span className="size-2 shrink-0 rounded-full bg-accent-solid">
-              <span className="sr-only">Unread</span>
-            </span>
-          )}
-          <span className={`truncate ${request.isUnread ? 'font-semibold' : ''}`}>
-            {requester?.name ?? 'Unknown sender'}
-          </span>
-          <time
-            dateTime={request.receivedAt}
-            title={formatFullTime(request.receivedAt)}
-            className="ml-auto shrink-0 text-xs text-fg-muted tabular-nums"
-          >
-            {formatListTime(request.receivedAt)}
-          </time>
-        </span>
-        <span className={`truncate ${request.isUnread ? 'font-semibold' : ''}`}>
-          {request.subject}
-        </span>
-        <span className="truncate text-sm text-fg-muted">{previewText(request.body)}</span>
-        <span className="flex gap-1.5">
-          <CategoryChip category={request.category} />
-          <UrgencyChip urgency={request.urgency} />
-        </span>
-      </Link>
-    </li>
   )
 }
 

@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-virtual": "^3.14.34",
     "dompurify": "^3.5.1",
     "idb": "^8.0.4",
     "msw": "^3.0.10",

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { isApiError } from '../../api/client'
 import { useUpdateRequest } from '../../api/hooks/mutations'
 import { usePeopleById, useRequestDetail } from '../../api/hooks/queries'
@@ -10,6 +10,7 @@ import type { LegalRequest, Message, Person } from '../../domain/schemas'
 import { CHANNEL_LABELS, DEPARTMENT_LABELS } from '../../domain/values'
 import { formatFullTime } from '../../lib/format'
 import { sanitizeHtml } from '../../lib/sanitize'
+import type { OpenRequestState } from '../inbox/RequestListPane'
 import type { ViewId } from '../inbox/views'
 
 /**
@@ -36,13 +37,16 @@ function RequestDetail({ requestId, viewId }: { requestId: string; viewId: ViewI
   const { mutate: updateRequest } = useUpdateRequest()
   const headingRef = useRef<HTMLHeadingElement>(null)
   const markedRead = useRef(new Set<string>())
+  const location = useLocation()
+  const keepListFocus = (location.state as OpenRequestState | null)?.keepListFocus === true
 
   const request = data?.request
 
   // Opening a request moves focus to its heading, so screen readers announce it.
+  // Moving through the list with j and k leaves focus in the list instead.
   useEffect(() => {
-    if (request?.id === requestId) headingRef.current?.focus()
-  }, [request?.id, requestId])
+    if (request?.id === requestId && !keepListFocus) headingRef.current?.focus()
+  }, [request?.id, requestId, keepListFocus])
 
   // Opening a request marks it read, once.
   useEffect(() => {

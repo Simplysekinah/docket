@@ -9,20 +9,24 @@ import { createQueryClient } from '../api/queryClient'
 import { resetDb } from '../mocks/db'
 import { handlers } from '../mocks/handlers'
 import { DEFAULT_MOCK_SETTINGS, setMockSettings } from '../mocks/settings'
+import { stubLayout } from '../test/layout'
 import { routes } from './routes'
 
 const server = setupServer(...handlers)
 let queryClient: QueryClient
+let restoreLayout: () => void
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterAll(() => server.close())
 beforeEach(async () => {
+  restoreLayout = stubLayout()
   setMockSettings({ minLatencyMs: 0, maxLatencyMs: 0, failureRate: 0 })
   await resetDb(new Date())
   queryClient = createQueryClient()
   queryClient.setDefaultOptions({ queries: { retry: false } })
 })
 afterEach(() => {
+  restoreLayout()
   queryClient.clear()
   setMockSettings(DEFAULT_MOCK_SETTINGS)
 })
@@ -37,14 +41,14 @@ function renderAt(path: string) {
   return router
 }
 
-const inboxList = () => screen.findByRole('list', { name: 'Inbox requests' })
+const inboxList = () => screen.findByRole('listbox', { name: 'Inbox requests' })
 
 describe('AppShell', () => {
   it('redirects / to the inbox and shows seeded requests', async () => {
     const router = renderAt('/')
     const list = await inboxList()
     expect(router.state.location.pathname).toBe('/inbox')
-    expect(within(list).getAllByRole('link').length).toBeGreaterThan(10)
+    expect(within(list).getAllByRole('option').length).toBeGreaterThan(5)
     expect(screen.getByText(/Demo data, not legal advice/)).toBeTruthy()
   })
 
@@ -52,7 +56,7 @@ describe('AppShell', () => {
     const user = userEvent.setup()
     const router = renderAt('/inbox')
     const list = await inboxList()
-    const firstRow = within(list).getAllByRole('link')[0]
+    const firstRow = within(list).getAllByRole('option')[0]
     if (!firstRow) throw new Error('Expected at least one row')
     expect(within(firstRow).getByText('Unread')).toBeTruthy()
 
@@ -61,7 +65,7 @@ describe('AppShell', () => {
     const heading = await screen.findByRole('heading', { level: 1 })
     expect(router.state.location.pathname).toMatch(/^\/inbox\/req_\d{4}$/)
     await waitFor(() => expect(document.activeElement).toBe(heading))
-    expect(firstRow.getAttribute('aria-current')).toBe('page')
+    expect(firstRow.getAttribute('aria-selected')).toBe('true')
     await waitFor(() => expect(within(firstRow).queryByText('Unread')).toBeNull())
     expect(screen.getByRole('list', { name: 'Thread' })).toBeTruthy()
   })
@@ -69,7 +73,9 @@ describe('AppShell', () => {
   it('opens a request directly from its URL', async () => {
     renderAt('/waiting/req_1000')
     expect(await screen.findByRole('heading', { level: 1 })).toBeTruthy()
-    expect(await screen.findByRole('list', { name: 'Waiting on requester requests' })).toBeTruthy()
+    expect(
+      await screen.findByRole('listbox', { name: 'Waiting on requester requests' }),
+    ).toBeTruthy()
   })
 
   it('switches views from the sidebar', async () => {
@@ -77,7 +83,9 @@ describe('AppShell', () => {
     const router = renderAt('/inbox')
     await inboxList()
     await user.click(screen.getByRole('link', { name: /Waiting on requester/ }))
-    expect(await screen.findByRole('list', { name: 'Waiting on requester requests' })).toBeTruthy()
+    expect(
+      await screen.findByRole('listbox', { name: 'Waiting on requester requests' }),
+    ).toBeTruthy()
     expect(router.state.location.pathname).toBe('/waiting')
   })
 
