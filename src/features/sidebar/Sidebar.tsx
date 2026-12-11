@@ -43,7 +43,7 @@ export function Sidebar({ activeViewId }: { activeViewId: ViewId }) {
         {VIEW_IDS.map((id) => (
           <li key={id}>
             <NavLink
-              to={`/${id}`}
+              to={{ pathname: `/${id}` }}
               aria-current={id === activeViewId ? 'page' : undefined}
               title={collapsed ? VIEWS[id].label : undefined}
               className={`flex items-center gap-2 rounded-md px-2 py-1.5 ${

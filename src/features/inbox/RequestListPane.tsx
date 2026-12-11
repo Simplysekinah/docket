@@ -1,7 +1,10 @@
 import { useLocation, useNavigate } from 'react-router'
 import { usePeopleById, useRequestList } from '../../api/hooks/queries'
 import { RetryCard } from '../../components/RetryCard'
+import { FilterBar } from './FilterBar'
+import { countActiveFilters, listParamsFor } from './filters'
 import { RequestListbox } from './RequestListbox'
+import { useListFilters } from './useListFilters'
 import type { InboxView } from './views'
 
 /** Navigation state that tells the detail pane to leave focus in the list. */
@@ -11,7 +14,15 @@ export interface OpenRequestState {
 
 /** The left pane: header, states, and the virtualised list. */
 export function RequestListPane({ view, selectedId }: { view: InboxView; selectedId?: string }) {
-  const { data, isPending, isError, error, refetch } = useRequestList(view.params)
+  const { filters, setFilters, clearFilters } = useListFilters()
+  const params = listParamsFor(view, filters)
+  const isFiltered = countActiveFilters(filters) > 0
+  const query = useRequestList(params ?? view.params, { enabled: params !== null })
+  // Filters that cannot match anything in this view need no request.
+  const impossible = params === null
+  const data = impossible ? { items: [], total: 0 } : query.data
+  const { isError, error, refetch } = query
+  const isPending = !impossible && query.isPending
   const { data: people } = usePeopleById()
   const navigate = useNavigate()
   const location = useLocation()
@@ -33,6 +44,8 @@ export function RequestListPane({ view, selectedId }: { view: InboxView; selecte
         )}
       </header>
 
+      <FilterBar view={view} filters={filters} onChange={setFilters} onClear={clearFilters} />
+
       {isError && (
         <div className="p-3">
           <RetryCard
@@ -46,7 +59,23 @@ export function RequestListPane({ view, selectedId }: { view: InboxView; selecte
       {isPending && <ListSkeleton />}
 
       {data && data.items.length === 0 && (
-        <p className="px-4 py-12 text-center text-fg-muted">{view.emptyMessage}</p>
+        <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
+          {isFiltered ? (
+            <>
+              <p className="font-medium">No results</p>
+              <p className="text-fg-muted">No requests in {view.label} match these filters.</p>
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="rounded-md border border-border-strong bg-raised px-3 py-1 text-sm font-medium hover:bg-surface"
+              >
+                Clear filters
+              </button>
+            </>
+          ) : (
+            <p className="text-fg-muted">{view.emptyMessage}</p>
+          )}
+        </div>
       )}
 
       {data && data.items.length > 0 && (

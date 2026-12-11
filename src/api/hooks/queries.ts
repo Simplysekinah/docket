@@ -13,9 +13,13 @@ const selectItems = <T>(data: { items: T[] }) => data.items
 const selectPeopleById = (data: { items: Person[] }) =>
   new Map<string, Person>(data.items.map((person) => [person.id, person]))
 
-export function useRequestList(params: RequestListParams = {}) {
+export function useRequestList(
+  params: RequestListParams = {},
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   const normalised = normaliseListParams(params)
   return useQuery({
+    enabled,
     queryKey: requestKeys.list(normalised),
     queryFn: ({ signal }) => api.listRequests(normalised, signal),
     // Keep showing the previous rows while a new filter loads, instead of a blank list.
