@@ -4,13 +4,15 @@
 
 An AI-assisted legal request inbox. In-house lawyers triage requests from colleagues, with an AI draft reply beside every request.
 
+**Live demo: [simplysekinah-legalapp.vercel.app](https://simplysekinah-legalapp.vercel.app)** (opens straight into the inbox, no login)
+
 > **Portfolio project.** All data is fictional. Nothing here is legal advice.
 
 Inspired by Neomatter (YC Fall 2026). Docket uses its own name, branding and design.
 
 ## Status
 
-Week 1: foundations. The three-pane shell shows the seeded requests: pick a view in the sidebar, open a request from the list, and read its thread. Every request has its own URL.
+Week 1 (foundations) is complete. The three-pane shell shows the seeded requests: pick a view in the sidebar, open a request from the list, and read its thread. Every request has its own URL.
 
 ## Stack
 
