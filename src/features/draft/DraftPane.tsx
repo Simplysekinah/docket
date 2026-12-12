@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { Confidence } from '../../domain/values'
 import { CONFIDENCE_LABELS } from '../../domain/values'
 import { useDraft, useDraftStore, type DraftEntry } from './draftStore'
+import { ReplyEditor } from './ReplyEditor'
 
 const CONFIDENCE_STYLES: Record<Confidence, string> = {
   high: 'bg-success-soft text-success',
@@ -187,24 +188,24 @@ function Draft({ draft, slowAfterMs }: { draft: DraftEntry; slowAfterMs: number 
   )
 }
 
-/** Writing the reply without a draft. The rich-text editor replaces this textarea next. */
+/**
+ * Writing the reply without a draft. Generate draft is offered only while the
+ * reply is empty, so a draft never hides text the lawyer has typed.
+ */
 function WriteOwn({ requestId }: { requestId: string }) {
   const generate = useDraftStore((state) => state.generate)
+  const [empty, setEmpty] = useState(true)
   return (
     <div className="flex min-h-0 flex-col gap-3">
-      <label htmlFor="reply-text" className="text-sm font-medium">
-        Your reply
-      </label>
-      <textarea
-        id="reply-text"
-        rows={10}
-        className="rounded-lg border border-border-input bg-raised p-3"
-      />
-      <div>
-        <button type="button" onClick={() => generate(requestId)} className={buttonClass}>
-          Generate draft
-        </button>
-      </div>
+      <h3 className="text-sm font-medium">Your reply</h3>
+      <ReplyEditor key={requestId} requestId={requestId} onEmptyChange={setEmpty} />
+      {empty && (
+        <div>
+          <button type="button" onClick={() => generate(requestId)} className={buttonClass}>
+            Generate draft
+          </button>
+        </div>
+      )}
     </div>
   )
 }

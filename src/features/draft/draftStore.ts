@@ -15,6 +15,7 @@ import { create } from 'zustand'
 import { isAbortError, isApiError } from '../../api/client'
 import { streamDraft } from '../../api/drafts'
 import type { Confidence, DraftState, DraftTone } from '../../domain/values'
+import { hasSavedReply } from './replyStorage'
 
 export interface DraftEntry {
   requestId: string
@@ -176,7 +177,8 @@ function withoutKey<T>(record: Record<string, T>, key: string): Record<string, T
 
 /**
  * The draft for a request, generated the first time the request is opened
- * unless the lawyer chose to write the reply themselves.
+ * unless the lawyer chose to write the reply themselves, or has an unsent
+ * reply saved for it, which is restored instead.
  */
 export function useDraft(requestId: string | undefined) {
   const draft = useDraftStore((state) => (requestId ? state.drafts[requestId] : undefined))
@@ -187,7 +189,14 @@ export function useDraft(requestId: string | undefined) {
   useEffect(() => {
     if (!requestId) return
     const store = useDraftStore.getState()
-    if (!store.drafts[requestId] && !store.writingOwn[requestId]) store.generate(requestId)
+    if (store.drafts[requestId] || store.writingOwn[requestId]) return
+    if (hasSavedReply(requestId)) store.writeOwn(requestId)
+    else store.generate(requestId)
+  }, [requestId])
+
+  // Cancel a stream still running when the request is left.
+  useEffect(() => {
+    if (!requestId) return
     return () => useDraftStore.getState().abandon(requestId)
   }, [requestId])
 

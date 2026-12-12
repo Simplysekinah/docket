@@ -27,3 +27,31 @@ test('Stop keeps the partial draft and Generate again restarts it', async ({ pag
   await pane.getByRole('button', { name: 'Generate again' }).click()
   await expect(pane.getByRole('status')).toHaveText('Draft ready', { timeout: 20_000 })
 })
+
+test('a reply typed in the editor is formatted, kept across requests and restored after a reload', async ({
+  page,
+}) => {
+  await page.goto('/inbox/req_0502')
+  const pane = page.getByRole('complementary', { name: 'AI draft' })
+  await pane.getByRole('button', { name: 'Stop' }).click()
+  await pane.getByRole('button', { name: 'Write it myself' }).click()
+
+  const reply = pane.getByRole('textbox', { name: 'Reply' })
+  await reply.click()
+  await page.keyboard.type('Hi Tolu, ')
+  await page.keyboard.press('ControlOrMeta+b')
+  await page.keyboard.type('please sign')
+  await page.keyboard.press('ControlOrMeta+b')
+  await page.keyboard.type(' today.')
+  await expect(reply.locator('strong')).toHaveText('please sign')
+
+  // Another request, then back: the reply is still there.
+  await page.goto('/inbox/req_0503')
+  await expect(pane.getByText(/^(High|Medium|Low) confidence$/)).toBeVisible()
+  await page.goto('/inbox/req_0502')
+  await expect(reply).toHaveText('Hi Tolu, please sign today.')
+
+  await page.reload()
+  await expect(reply).toHaveText('Hi Tolu, please sign today.')
+  await expect(reply.locator('strong')).toHaveText('please sign')
+})

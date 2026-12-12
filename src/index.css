@@ -40,3 +40,38 @@
     background-color: var(--color-accent-soft);
   }
 }
+
+/* The reply editor's content: Tailwind's reset removes these, so they come back here. */
+@layer components {
+  .reply-editor p + p {
+    margin-top: 0.5rem;
+  }
+
+  .reply-editor ul,
+  .reply-editor ol {
+    margin-block: 0.25rem;
+    padding-left: 1.25rem;
+  }
+
+  .reply-editor ul {
+    list-style: disc;
+  }
+
+  .reply-editor ol {
+    list-style: decimal;
+  }
+
+  .reply-editor a {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .reply-editor p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    pointer-events: none;
+    color: var(--color-fg-muted);
+  }
+}

@@ -8,6 +8,7 @@ import { handlers } from '../../mocks/handlers'
 import { DEFAULT_MOCK_SETTINGS, setMockSettings } from '../../mocks/settings'
 import { DraftPane } from './DraftPane'
 import { useDraftStore } from './draftStore'
+import { saveReply } from './replyStorage'
 
 const server = setupServer(...handlers)
 const streamRequests: string[] = []
@@ -30,6 +31,7 @@ beforeEach(async () => {
   })
   await resetDb(new Date())
   useDraftStore.setState({ drafts: {}, writingOwn: {} })
+  localStorage.clear()
   streamRequests.length = 0
 })
 afterEach(() => setMockSettings(DEFAULT_MOCK_SETTINGS))
@@ -145,8 +147,8 @@ describe('DraftPane', () => {
     render(<DraftPane requestId="req_0001" />)
     await user.click(await screen.findByRole('button', { name: 'Discard' }))
 
-    const reply = screen.getByRole('textbox', { name: 'Your reply' })
-    expect((reply as HTMLTextAreaElement).value).toBe('')
+    const reply = screen.getByRole('textbox', { name: 'Reply' })
+    expect(reply.textContent).toBe('')
     expect(screen.queryByText('Incomplete')).toBeNull()
 
     setMockSettings({ draftDropRate: 0 })
@@ -159,12 +161,12 @@ describe('DraftPane', () => {
     const user = userEvent.setup()
     const { rerender } = render(<DraftPane requestId="req_0001" />)
     await user.click(await screen.findByRole('button', { name: 'Write it myself' }))
-    expect(screen.getByRole('textbox', { name: 'Your reply' })).toBeTruthy()
+    expect(screen.getByRole('textbox', { name: 'Reply' })).toBeTruthy()
 
     setMockSettings({ failureRate: 0 })
     rerender(<DraftPane requestId="req_0002" />)
     rerender(<DraftPane requestId="req_0001" />)
-    expect(screen.getByRole('textbox', { name: 'Your reply' })).toBeTruthy()
+    expect(screen.getByRole('textbox', { name: 'Reply' })).toBeTruthy()
     expect(streamRequests.filter((url) => url.includes('/req_0001/'))).toHaveLength(1)
   })
 
@@ -176,7 +178,16 @@ describe('DraftPane', () => {
     expect(screen.getByText('Drafting a reply…')).toBeTruthy()
     expect(await screen.findByText('Still working. This is taking longer than usual.')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Write it myself' }))
-    expect(screen.getByRole('textbox', { name: 'Your reply' })).toBeTruthy()
+    expect(screen.getByRole('textbox', { name: 'Reply' })).toBeTruthy()
     expect(useDraftStore.getState().drafts.req_0001).toBeUndefined()
+  })
+
+  it('restores an unsent reply instead of generating a draft', async () => {
+    saveReply('req_0001', '<p>Half-written answer</p>')
+    render(<DraftPane requestId="req_0001" />)
+    const reply = await screen.findByRole('textbox', { name: 'Reply' })
+    expect(reply.textContent).toBe('Half-written answer')
+    expect(screen.queryByRole('button', { name: 'Generate draft' })).toBeNull()
+    expect(streamRequests).toHaveLength(0)
   })
 })
