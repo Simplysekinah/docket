@@ -9,6 +9,8 @@ import { DraftStreamEventSchema, type DraftStreamEvent } from './contract'
 
 export interface StreamDraftOptions {
   tone?: DraftTone
+  /** Resume after this many characters, to continue a dropped draft. */
+  from?: number
   signal?: AbortSignal
   onEvent: (event: DraftStreamEvent) => void
 }
@@ -26,9 +28,12 @@ function parseLine(line: string): DraftStreamEvent {
 
 export async function streamDraft(
   requestId: string,
-  { tone = 'default', signal, onEvent }: StreamDraftOptions,
+  { tone = 'default', from = 0, signal, onEvent }: StreamDraftOptions,
 ): Promise<StreamEnd> {
-  const query = tone === 'default' ? '' : `?tone=${tone}`
+  const search = new URLSearchParams()
+  if (tone !== 'default') search.set('tone', tone)
+  if (from > 0) search.set('from', String(from))
+  const query = search.size > 0 ? `?${search}` : ''
   const response = await apiFetch(`/drafts/${encodeURIComponent(requestId)}/stream${query}`, {
     signal,
   })

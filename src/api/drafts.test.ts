@@ -63,6 +63,20 @@ describe('streamDraft', () => {
     expect(deltas).toBeGreaterThan(3)
   })
 
+  it('resumes from an offset, sending only the rest of the text', async () => {
+    const script = await scriptFor('req_0005')
+    const from = Math.floor(script.text.length / 2)
+    let text = ''
+    const end = await streamDraft('req_0005', {
+      from,
+      onEvent: (event) => {
+        if (event.type === 'delta') text += event.text
+      },
+    })
+    expect(end).toBe('done')
+    expect(script.text.slice(0, from) + text).toBe(script.text)
+  })
+
   it('reports a dropped stream, keeping what arrived', async () => {
     setMockSettings({ draftDropRate: 1 })
     const script = await scriptFor('req_0003')

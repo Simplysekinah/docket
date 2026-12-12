@@ -13,6 +13,10 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
+  // Each test's first load seeds 1,000 requests into IndexedDB and drafts
+  // stream while it runs; more than two browsers at once starve each other.
+  workers: 2,
+  expect: { timeout: 10_000 },
   reporter: isCI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${PORT}`,

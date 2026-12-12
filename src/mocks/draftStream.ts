@@ -20,12 +20,15 @@ export function toWordChunks(text: string): string[] {
 const encoder = new TextEncoder()
 const line = (event: DraftStreamEvent) => encoder.encode(`${JSON.stringify(event)}\n`)
 
-export function streamDraftScript(script: DraftScript, random: () => number = Math.random) {
+export function streamDraftScript(
+  script: DraftScript,
+  { from = 0, random = Math.random }: { from?: number; random?: () => number } = {},
+) {
   const settings = getMockSettings()
   const { draftMinWordsPerSecond: min, draftMaxWordsPerSecond: max } = settings
   const wordsPerSecond = min + random() * (max - min)
   const msPerWord = 1000 / wordsPerSecond
-  const words = toWordChunks(script.text)
+  const words = toWordChunks(script.text.slice(from))
   const dropAt =
     random() < settings.draftDropRate
       ? Math.floor(words.length * (0.3 + random() * 0.4))

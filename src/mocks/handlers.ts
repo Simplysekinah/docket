@@ -217,7 +217,7 @@ export const handlers = [
       const script = await (await getDb()).get('draftScripts', requestId)
       if (!script) return errorResponse('not_found', `No draft for request ${requestId}`)
       // Tones (requirement A5) arrive in a later milestone; every tone streams the script for now.
-      return new HttpResponse(streamDraftScript(script), {
+      return new HttpResponse(streamDraftScript(script, { from: query.data.from }), {
         headers: {
           'Content-Type': 'application/x-ndjson; charset=utf-8',
           'Cache-Control': 'no-store',

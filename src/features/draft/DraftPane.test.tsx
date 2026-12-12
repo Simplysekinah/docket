@@ -29,7 +29,7 @@ beforeEach(async () => {
     draftMaxWordsPerSecond: 100_000,
   })
   await resetDb(new Date())
-  useDraftStore.setState({ drafts: {} })
+  useDraftStore.setState({ drafts: {}, writingOwn: {} })
   streamRequests.length = 0
 })
 afterEach(() => setMockSettings(DEFAULT_MOCK_SETTINGS))
@@ -119,5 +119,64 @@ describe('DraftPane', () => {
     setMockSettings({ failureRate: 0 })
     await user.click(screen.getByRole('button', { name: 'Retry' }))
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Draft ready'))
+  })
+
+  it('keeps a dropped draft, marked incomplete, and Continue finishes it', async () => {
+    setMockSettings({ draftDropRate: 1 })
+    const user = userEvent.setup()
+    const script = await scriptWith('high')
+    render(<DraftPane requestId={script.requestId} />)
+
+    expect(
+      await screen.findByText('The draft stopped partway. What arrived is kept above.'),
+    ).toBeTruthy()
+    expect(screen.getByText('Incomplete')).toBeTruthy()
+
+    setMockSettings({ draftDropRate: 0 })
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Draft ready'))
+    expect(useDraftStore.getState().drafts[script.requestId]?.text).toBe(script.text)
+    expect(screen.queryByText('Incomplete')).toBeNull()
+  })
+
+  it('Discard on a dropped draft opens a blank reply, and Generate draft brings a draft back', async () => {
+    setMockSettings({ draftDropRate: 1 })
+    const user = userEvent.setup()
+    render(<DraftPane requestId="req_0001" />)
+    await user.click(await screen.findByRole('button', { name: 'Discard' }))
+
+    const reply = screen.getByRole('textbox', { name: 'Your reply' })
+    expect((reply as HTMLTextAreaElement).value).toBe('')
+    expect(screen.queryByText('Incomplete')).toBeNull()
+
+    setMockSettings({ draftDropRate: 0 })
+    await user.click(screen.getByRole('button', { name: 'Generate draft' }))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Draft ready'))
+  })
+
+  it('offers Write it myself when the draft cannot start, and remembers the choice', async () => {
+    setMockSettings({ failureRate: 1 })
+    const user = userEvent.setup()
+    const { rerender } = render(<DraftPane requestId="req_0001" />)
+    await user.click(await screen.findByRole('button', { name: 'Write it myself' }))
+    expect(screen.getByRole('textbox', { name: 'Your reply' })).toBeTruthy()
+
+    setMockSettings({ failureRate: 0 })
+    rerender(<DraftPane requestId="req_0002" />)
+    rerender(<DraftPane requestId="req_0001" />)
+    expect(screen.getByRole('textbox', { name: 'Your reply' })).toBeTruthy()
+    expect(streamRequests.filter((url) => url.includes('/req_0001/'))).toHaveLength(1)
+  })
+
+  it('says it is still working when the draft is slow, and lets the lawyer write instead', async () => {
+    setMockSettings({ minLatencyMs: 3000, maxLatencyMs: 3000 })
+    const user = userEvent.setup()
+    render(<DraftPane requestId="req_0001" slowAfterMs={50} />)
+
+    expect(screen.getByText('Drafting a reply…')).toBeTruthy()
+    expect(await screen.findByText('Still working. This is taking longer than usual.')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Write it myself' }))
+    expect(screen.getByRole('textbox', { name: 'Your reply' })).toBeTruthy()
+    expect(useDraftStore.getState().drafts.req_0001).toBeUndefined()
   })
 })

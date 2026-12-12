@@ -154,4 +154,8 @@ export const DraftStreamEventSchema = z.discriminatedUnion('type', [
 ])
 export type DraftStreamEvent = z.infer<typeof DraftStreamEventSchema>
 
-export const DraftStreamQuerySchema = z.object({ tone: DraftToneSchema.default('default') })
+export const DraftStreamQuerySchema = z.object({
+  tone: DraftToneSchema.default('default'),
+  /** Resume a dropped stream: skip this many characters of the draft. */
+  from: z.coerce.number().int().min(0).default(0),
+})

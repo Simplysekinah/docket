@@ -1,3 +1,4 @@
+import { useEffect, useState, type ReactNode } from 'react'
 import type { Confidence } from '../../domain/values'
 import { CONFIDENCE_LABELS } from '../../domain/values'
 import { useDraft, useDraftStore, type DraftEntry } from './draftStore'
@@ -32,11 +33,51 @@ function DraftSkeleton() {
 const buttonClass =
   'rounded-md border border-border-strong bg-raised px-3 py-1 text-sm font-medium hover:bg-canvas'
 
-function Draft({ draft }: { draft: DraftEntry }) {
+/** After this long without the draft starting, offer to write the reply instead. */
+export const SLOW_DRAFT_MS = 8000
+
+/** True once a stream that started at startedAt has been waiting longer than afterMs. */
+function useIsSlow(startedAt: number, waiting: boolean, afterMs: number): boolean {
+  const [firedFor, setFiredFor] = useState<number | null>(null)
+  useEffect(() => {
+    if (!waiting) return
+    const timer = setTimeout(
+      () => setFiredFor(startedAt),
+      Math.max(0, startedAt + afterMs - Date.now()),
+    )
+    return () => clearTimeout(timer)
+  }, [startedAt, waiting, afterMs])
+  return waiting && firedFor === startedAt
+}
+
+function Notice({ tone = 'muted', children }: { tone?: 'muted' | 'danger'; children: ReactNode }) {
+  return (
+    <div
+      className={`flex flex-wrap items-center gap-2 text-sm ${tone === 'danger' ? 'text-danger' : 'text-fg-muted'}`}
+    >
+      {children}
+    </div>
+  )
+}
+
+function Draft({ draft, slowAfterMs }: { draft: DraftEntry; slowAfterMs: number }) {
   const generate = useDraftStore((state) => state.generate)
+  const resume = useDraftStore((state) => state.resume)
   const stop = useDraftStore((state) => state.stop)
+  const writeOwn = useDraftStore((state) => state.writeOwn)
+  const { requestId } = draft
+
   const streaming = draft.state === 'streaming'
-  const waiting = streaming && draft.confidence === undefined
+  const waiting = streaming && draft.confidence === undefined && draft.text === ''
+  const slow = useIsSlow(draft.startedAt, waiting, slowAfterMs)
+  const failedToStart = draft.state === 'failed' && draft.text === ''
+  const showText = !waiting && !failedToStart
+
+  const writeOwnButton = (
+    <button type="button" onClick={() => writeOwn(requestId)} className={buttonClass}>
+      Write it myself
+    </button>
+  )
 
   return (
     <div className="flex min-h-0 flex-col gap-3">
@@ -62,12 +103,20 @@ function Draft({ draft }: { draft: DraftEntry }) {
         </p>
       )}
 
-      {waiting ? (
+      {waiting && (
         <>
           <p className="text-sm text-fg-muted">Drafting a reply…</p>
           <DraftSkeleton />
+          {slow && (
+            <Notice>
+              <p>Still working. This is taking longer than usual.</p>
+              {writeOwnButton}
+            </Notice>
+          )}
         </>
-      ) : (
+      )}
+
+      {showText && (
         <div
           aria-busy={streaming}
           className="min-h-0 overflow-y-auto rounded-lg border border-border bg-raised p-4 whitespace-pre-line"
@@ -79,56 +128,103 @@ function Draft({ draft }: { draft: DraftEntry }) {
               className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-accent align-text-bottom"
             />
           )}
+          {draft.incomplete && (
+            <span className="ml-1 rounded-sm bg-warning-soft px-1.5 py-px text-xs font-medium whitespace-nowrap text-warning">
+              Incomplete
+            </span>
+          )}
         </div>
       )}
 
-      {streaming && (
+      {streaming && !waiting && (
         <div>
-          <button type="button" onClick={() => stop(draft.requestId)} className={buttonClass}>
+          <button type="button" onClick={() => stop(requestId)} className={buttonClass}>
             Stop
           </button>
         </div>
       )}
 
       {draft.state === 'stopped' && (
-        <div className="flex flex-wrap items-center gap-3 text-sm">
-          <p className="text-fg-muted">Stopped. This draft is incomplete.</p>
+        <Notice>
+          <p>Stopped. This draft is incomplete.</p>
           <button
             type="button"
-            onClick={() => generate(draft.requestId, draft.tone)}
+            onClick={() => generate(requestId, draft.tone)}
             className={buttonClass}
           >
             Generate again
           </button>
-        </div>
+          {writeOwnButton}
+        </Notice>
       )}
 
-      {draft.state === 'failed' && (
-        <div className="flex flex-wrap items-center gap-3 text-sm">
-          <p className="text-danger">
-            {draft.incomplete ? 'The draft stopped partway.' : 'Couldn’t generate a draft.'}{' '}
-            {draft.error}
-          </p>
+      {draft.state === 'failed' && draft.incomplete && (
+        <Notice tone="danger">
+          <p>The draft stopped partway. What arrived is kept above.</p>
+          <button type="button" onClick={() => resume(requestId)} className={buttonClass}>
+            Continue
+          </button>
+          <button type="button" onClick={() => writeOwn(requestId)} className={buttonClass}>
+            Discard
+          </button>
+        </Notice>
+      )}
+
+      {failedToStart && (
+        <Notice tone="danger">
+          <p>Couldn’t generate a draft. {draft.error}</p>
           <button
             type="button"
-            onClick={() => generate(draft.requestId, draft.tone)}
+            onClick={() => generate(requestId, draft.tone)}
             className={buttonClass}
           >
             Retry
           </button>
-        </div>
+          {writeOwnButton}
+        </Notice>
       )}
+    </div>
+  )
+}
+
+/** Writing the reply without a draft. The rich-text editor replaces this textarea next. */
+function WriteOwn({ requestId }: { requestId: string }) {
+  const generate = useDraftStore((state) => state.generate)
+  return (
+    <div className="flex min-h-0 flex-col gap-3">
+      <label htmlFor="reply-text" className="text-sm font-medium">
+        Your reply
+      </label>
+      <textarea
+        id="reply-text"
+        rows={10}
+        className="rounded-lg border border-border-input bg-raised p-3"
+      />
+      <div>
+        <button type="button" onClick={() => generate(requestId)} className={buttonClass}>
+          Generate draft
+        </button>
+      </div>
     </div>
   )
 }
 
 /**
  * The right pane: the AI draft for the open request, streamed word by word
- * (requirement A1) with its confidence and reason (requirement A4). The reply
- * editor and approve, edit and discard arrive in the next steps.
+ * (requirement A1) with its confidence and reason (requirement A4), and the
+ * failure states from the PRD: Retry or write it yourself when it cannot
+ * start, Continue or Discard when it drops partway, and a "Still working"
+ * notice when it is slow.
  */
-export function DraftPane({ requestId }: { requestId?: string }) {
-  const draft = useDraft(requestId)
+export function DraftPane({
+  requestId,
+  slowAfterMs = SLOW_DRAFT_MS,
+}: {
+  requestId?: string
+  /** For tests: how long before a draft that has not started counts as slow. */
+  slowAfterMs?: number
+}) {
+  const { draft, writingOwn } = useDraft(requestId)
 
   return (
     <aside
@@ -139,8 +235,9 @@ export function DraftPane({ requestId }: { requestId?: string }) {
         AI draft
       </h2>
       {!requestId && <p className="text-fg-muted">Open a request to see its AI draft.</p>}
-      {requestId && !draft && <DraftSkeleton />}
-      {draft && <Draft draft={draft} />}
+      {requestId && writingOwn && <WriteOwn requestId={requestId} />}
+      {requestId && !writingOwn && !draft && <DraftSkeleton />}
+      {draft && <Draft key={draft.requestId} draft={draft} slowAfterMs={slowAfterMs} />}
       {/* Announced once when the draft finishes, never word by word. */}
       <output aria-live="polite" className="sr-only">
         {draft?.state === 'ready' ? 'Draft ready' : ''}
