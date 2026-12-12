@@ -13,10 +13,13 @@
  *   POST   /api/requests/:id/messages    send a reply or add an internal note
  *   GET    /api/people                   lawyers and requesters
  *   GET    /api/policies                 policy documents drafts can cite
+ *   GET    /api/drafts/:requestId/stream an AI draft, streamed as NDJSON events (below)
  */
 import { z } from 'zod'
 import {
   CategorySchema,
+  ConfidenceSchema,
+  DraftToneSchema,
   LegalRequestSchema,
   MessageKindSchema,
   MessageSchema,
@@ -125,3 +128,30 @@ export const ApiErrorBodySchema = z.object({
   }),
 })
 export type ApiErrorBody = z.infer<typeof ApiErrorBodySchema>
+
+/**
+ * The draft stream (requirement A1): newline-delimited JSON, one event per line.
+ *
+ *   {"type":"start","draftId":"…","confidence":"high","reason":"…","sources":["pol_nda"]}
+ *   {"type":"delta","text":"Hi Ada, "}
+ *   …
+ *   {"type":"done"}
+ *
+ * Confidence comes first so the badge shows while the text streams. A stream
+ * that ends without "done" was dropped. Scripted mode (MSW) and a live model
+ * behind a serverless function both speak this format.
+ */
+export const DraftStreamEventSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('start'),
+    draftId: z.string().min(1),
+    confidence: ConfidenceSchema,
+    reason: z.string().min(1),
+    sources: z.array(z.string().min(1)),
+  }),
+  z.object({ type: z.literal('delta'), text: z.string() }),
+  z.object({ type: z.literal('done') }),
+])
+export type DraftStreamEvent = z.infer<typeof DraftStreamEventSchema>
+
+export const DraftStreamQuerySchema = z.object({ tone: DraftToneSchema.default('default') })

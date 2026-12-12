@@ -10,6 +10,11 @@ const MockSettingsSchema = z.object({
   maxLatencyMs: z.number().int().min(0).max(10_000),
   /** Share of API calls that fail with a simulated network error, 0 to 1. */
   failureRate: z.number().min(0).max(1),
+  /** AI drafts stream at a random speed in this range, in words per second. */
+  draftMinWordsPerSecond: z.number().min(1).max(100_000),
+  draftMaxWordsPerSecond: z.number().min(1).max(100_000),
+  /** Share of draft streams that stop partway, 0 to 1. */
+  draftDropRate: z.number().min(0).max(1),
 })
 export type MockSettings = z.infer<typeof MockSettingsSchema>
 
@@ -17,6 +22,9 @@ export const DEFAULT_MOCK_SETTINGS: MockSettings = {
   minLatencyMs: 150,
   maxLatencyMs: 450,
   failureRate: 0,
+  draftMinWordsPerSecond: 20,
+  draftMaxWordsPerSecond: 40,
+  draftDropRate: 0,
 }
 
 const STORAGE_KEY = 'docket-mock-settings'
@@ -49,6 +57,9 @@ export function getMockSettings(): MockSettings {
 export function setMockSettings(changes: Partial<MockSettings>): MockSettings {
   const next = MockSettingsSchema.parse({ ...current, ...changes })
   if (next.maxLatencyMs < next.minLatencyMs) next.maxLatencyMs = next.minLatencyMs
+  if (next.draftMaxWordsPerSecond < next.draftMinWordsPerSecond) {
+    next.draftMaxWordsPerSecond = next.draftMinWordsPerSecond
+  }
   current = next
   try {
     storage()?.setItem(STORAGE_KEY, JSON.stringify(next))

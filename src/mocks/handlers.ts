@@ -9,6 +9,7 @@ import { delay, http, HttpResponse, type HttpResponseResolver } from 'msw'
 import type { z } from 'zod'
 import {
   BulkPatchSchema,
+  DraftStreamQuerySchema,
   NewMessageSchema,
   RequestListQuerySchema,
   RequestPatchSchema,
@@ -20,6 +21,7 @@ import {
 import { matchesFilters, matchesSearch, SORT_COMPARATORS } from '../api/filtering'
 import { LegalRequestSchema, type LegalRequest, type Message } from '../domain/schemas'
 import { getDb, type Db } from './db'
+import { streamDraftScript } from './draftStream'
 import { CURRENT_USER_ID } from './seed/people'
 import { getMockSettings } from './settings'
 
@@ -201,6 +203,26 @@ export const handlers = [
     simulated(async () => {
       const db = await getDb()
       return HttpResponse.json({ items: await db.getAll('policyDocs') })
+    }),
+  ),
+
+  http.get(
+    api('/drafts/:requestId/stream'),
+    simulated(async ({ params, request }) => {
+      const query = DraftStreamQuerySchema.safeParse(
+        Object.fromEntries(new URL(request.url).searchParams),
+      )
+      if (!query.success) return validationError(query.error)
+      const requestId = String(params.requestId)
+      const script = await (await getDb()).get('draftScripts', requestId)
+      if (!script) return errorResponse('not_found', `No draft for request ${requestId}`)
+      // Tones (requirement A5) arrive in a later milestone; every tone streams the script for now.
+      return new HttpResponse(streamDraftScript(script), {
+        headers: {
+          'Content-Type': 'application/x-ndjson; charset=utf-8',
+          'Cache-Control': 'no-store',
+        },
+      })
     }),
   ),
 ]
